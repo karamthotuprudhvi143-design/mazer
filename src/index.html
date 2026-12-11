@@ -1,20 +1,44 @@
-{% set title = 'AgentOps' %}
-{% set filename = 'index.html' %}
-{% extends 'src/layouts/master.html' %}
-{% block styles %}
-<link rel="stylesheet" href="assets/static/agentops/style.css">
-{% endblock %}
-{% block content %}
-<div class="ops">
-<section class="ops-hero mb-4"><div><small>AGENTOPS / OPERATIONS CENTER</small><h1>AI agent operations</h1><p class="mb-2">Monitor agent health, workflow execution and reliability.</p><span>● Demo workspace · Mock data</span></div><button id="refresh" class="btn btn-light">Refresh data</button></section>
-<p id="notice" role="status" class="text-muted small">Loading sample data…</p><div id="error" role="alert" class="alert alert-danger" hidden></div>
-<div id="metrics" class="row g-3 mb-4"></div>
-<div class="row g-3 mb-4"><section class="col-12 col-xl-8"><div class="card h-100"><div class="card-body"><div class="d-flex flex-wrap justify-content-between gap-2"><div><h2>Run activity</h2><p class="text-muted small">Completed and failed workflows</p></div><select class="form-select w-auto" id="period" aria-label="Activity period"><option value="7">Last 7 days</option><option value="3">Last 3 days</option></select></div><div class="small text-end"><span class="text-primary">■ Completed</span> &nbsp; <span class="text-danger">■ Failed</span></div><div id="chart"></div></div></div></section><section class="col-12 col-xl-4"><div class="card h-100"><div class="card-body"><h2>Agent health</h2><p class="text-muted small">Current operational state</p><div id="health"></div></div></div></section></div>
-<section class="card" id="agents"><div class="card-body"><div class="d-flex flex-wrap justify-content-between gap-3 mb-3"><div><h2>Agent directory</h2><p class="text-muted small mb-0">Inspect and filter configured agents.</p></div><div class="d-flex flex-wrap gap-2"><input type="search" class="form-control w-auto" id="search" placeholder="Search agents…" aria-label="Search agents"><select id="status" class="form-select w-auto" aria-label="Agent status"><option>All</option><option>Active</option><option>Paused</option><option>Review</option></select><button class="btn btn-outline-primary" id="export" disabled>Export CSV</button></div></div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Agent</th><th>Status</th><th>Runs</th><th>Success rate</th><th>Latency</th><th>Details</th></tr></thead><tbody id="rows"></tbody></table></div><p id="count" class="small text-muted mb-0" aria-live="polite"></p></div></section>
-<section class="card"><div class="card-body"><h2>About AgentOps</h2><p class="mb-0">An adaptation of the MIT-licensed <a href="https://github.com/zuramai/mazer">Mazer dashboard</a>. All analytics are derived from mock JSON, not live AI agents.</p></div></section>
-<dialog id="details" aria-labelledby="detail-title"><div class="p-4"><div class="d-flex justify-content-between align-items-center gap-3"><h2 id="detail-title"></h2><button class="btn btn-outline-secondary" id="close" aria-label="Close">×</button></div><div id="detail-body"></div></div></dialog>
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122324">
+  <title>AgentOps · Fleet overview</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zuramai/mazer@82f55fb2510d534d03136d92c9a17711a111267a/demo/assets/compiled/css/app.css">
+  <link rel="stylesheet" href="./assets/static/agentops/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to dashboard</a>
+<div id="app">
+  <aside id="sidebar" aria-label="Workspace navigation">
+    <a class="brand" href="#overview"><b class="mark" aria-hidden="true">≋</b> AgentOps</a>
+    <div class="rail-label">WORKSPACE</div>
+    <nav><a href="#overview" aria-current="location"><span aria-hidden="true">▦</span> Overview</a><a href="#activity"><span aria-hidden="true">▥</span> Run activity</a><a href="#agents"><span aria-hidden="true">▤</span> Agent directory</a></nav>
+    <div class="rail-footer"><span class="workspace-icon">S</span><div>Sandbox<small>Demo workspace</small></div></div>
+  </aside>
+  <main id="main">
+    <header class="topline" id="overview"><span>Workspace <i>/</i> <strong>Overview</strong></span><button id="theme" aria-label="Switch color theme">◐ <span>Theme</span></button></header>
+    <div class="content">
+      <section class="hero" aria-labelledby="title"><div class="hero-copy"><div class="eyebrow"><span class="signal"></span> OPERATIONS CONSOLE</div><h1 id="title">Fleet overview</h1><p>Monitor the health and performance of your AI agents.</p><span class="env">Sandbox environment</span></div>
+        <div class="field" aria-hidden="true"><div class="plane p1"></div><div class="plane p2"></div><div class="plane p3"></div><div class="core"></div></div>
+      </section>
+      <div class="section-heading"><h2>Fleet snapshot</h2><button id="refresh">↻ &nbsp;Refresh data</button></div>
+      <p id="notice" role="status" class="visually-hidden">Loading demo data…</p><p id="error" role="alert" hidden></p>
+      <section id="metrics" class="row g-3" aria-label="Fleet metrics"></section>
+      <div class="graphs">
+        <section class="card panel" id="activity"><div class="panel-head"><div><h2>Run activity</h2><p>Daily workflow outcomes</p></div><select id="period" aria-label="Chart period"><option value="7">7 days</option><option value="3">3 days</option></select></div><div class="legend"><span>Completed</span><span>Failed</span></div><div id="chart"></div></section>
+        <section class="card panel"><h2>Agent health</h2><p>Current fleet availability</p><div id="health"></div></section>
+      </div>
+      <section class="card panel" id="agents"><div class="panel-head"><div><h2>Agent directory</h2><p>Inspect individual agents and their latest run.</p></div><button id="export" disabled>Export CSV</button></div>
+        <div class="filters"><input id="search" type="search" placeholder="Search agents…" aria-label="Search agents"><select id="status" aria-label="Filter agent status"><option value="">All statuses</option><option>Active</option><option>Review</option><option>Paused</option></select></div>
+        <div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Agents in the sandbox fleet</caption><thead><tr><th>Agent</th><th>Status</th><th>Runs</th><th>Success</th><th>Latency</th><th><span class="visually-hidden">Inspect</span></th></tr></thead><tbody id="rows"></tbody></table></div><small id="count" role="status"></small>
+      </section>
+      <footer>AgentOps <span>Built on Mazer · Simulated operations data</span></footer>
+    </div>
+  </main>
 </div>
-{% endblock %}
-{% block js %}
-<script src="assets/static/agentops/app.js" defer></script>
-{% endblock %}
+<dialog id="details" aria-labelledby="detail-title"><div class="panel-head"><span class="eyebrow">AGENT INSPECTOR</span><button id="close" aria-label="Close inspector">×</button></div><h2 id="detail-title"></h2><div id="detail-body"></div></dialog>
+<script defer src="./assets/static/agentops/app.js"></script>
+</body>
+</html>

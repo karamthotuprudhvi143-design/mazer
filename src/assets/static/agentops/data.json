@@ -7,7 +7,16 @@
       "status": "Active",
       "runs": 318,
       "successes": 307,
-      "latency": 1240
+      "latency": 1240,
+      "latestRun": {
+        "id": "RUN-2761",
+        "outcome": "Completed",
+        "steps": [
+          "Retrieved relevant policy passages",
+          "Ranked evidence by relevance",
+          "Returned answer with source citations"
+        ]
+      }
     },
     {
       "id": "AG-02",
@@ -16,7 +25,16 @@
       "status": "Active",
       "runs": 246,
       "successes": 235,
-      "latency": 1830
+      "latency": 1830,
+      "latestRun": {
+        "id": "RUN-2762",
+        "outcome": "Completed",
+        "steps": [
+          "Collected candidate sources",
+          "Removed duplicate findings",
+          "Delivered research summary"
+        ]
+      }
     },
     {
       "id": "AG-03",
@@ -25,7 +43,16 @@
       "status": "Active",
       "runs": 420,
       "successes": 412,
-      "latency": 980
+      "latency": 980,
+      "latestRun": {
+        "id": "RUN-2763",
+        "outcome": "Completed",
+        "steps": [
+          "Classified customer request",
+          "Retrieved matching support article",
+          "Drafted a reply for review"
+        ]
+      }
     },
     {
       "id": "AG-04",
@@ -34,7 +61,16 @@
       "status": "Paused",
       "runs": 152,
       "successes": 143,
-      "latency": 2180
+      "latency": 2180,
+      "latestRun": {
+        "id": "RUN-2764",
+        "outcome": "Completed",
+        "steps": [
+          "Parsed workflow goal",
+          "Resolved task dependencies",
+          "Saved execution plan"
+        ]
+      }
     },
     {
       "id": "AG-05",
@@ -43,7 +79,16 @@
       "status": "Active",
       "runs": 182,
       "successes": 176,
-      "latency": 860
+      "latency": 860,
+      "latestRun": {
+        "id": "RUN-2765",
+        "outcome": "Completed",
+        "steps": [
+          "Read document fields",
+          "Validated extracted values",
+          "Exported structured record"
+        ]
+      }
     },
     {
       "id": "AG-06",
@@ -52,7 +97,16 @@
       "status": "Review",
       "runs": 96,
       "successes": 86,
-      "latency": 1520
+      "latency": 1520,
+      "latestRun": {
+        "id": "RUN-2766",
+        "outcome": "Flagged for review",
+        "steps": [
+          "Loaded candidate response",
+          "Checked rubric coverage",
+          "Flagged a missing source citation"
+        ]
+      }
     }
   ],
   "activity": [

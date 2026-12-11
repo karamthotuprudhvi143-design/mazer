@@ -1,23 +1,167 @@
 'use strict';
+
 (() => {
-const url = new URL('data.json', document.currentScript.src);
-const $ = id => document.getElementById(id);
-const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pct=(a,b)=>b?(100*a/b).toFixed(1)+'%':'0%';
-const fmt=n=>new Intl.NumberFormat('en-IN').format(n);
-const sec=n=>(n/1000).toFixed(2)+' s';
-const tone=s=>({Active:'success',Paused:'secondary',Review:'warning'}[s]||'secondary');
-const badge=s=>'<span class="badge bg-'+tone(s)+'">'+esc(s)+'</span>';
-let data;
-function metric(label,value,sub,icon){return '<div class="col-6 col-xl-3"><div class="card metric"><div class="card-body"><div class="d-flex justify-content-between align-items-center gap-1"><span class="small text-muted fw-bold">'+label+'</span><i class="bi bi-'+icon+' metric-icon" aria-hidden="true"></i></div><strong>'+value+'</strong><small class="text-muted">'+sub+'</small></div></div></div>';}
-function filter(){return data.agents.filter(a=>($('status').value==='All'||a.status===$('status').value)&&[a.name,a.id,a.type].some(v=>String(v).toLowerCase().includes($('search').value.trim().toLowerCase())));}
-function rows(){if(!data)return;const a=filter();$('rows').innerHTML=a.map(x=>'<tr><td><strong>'+esc(x.name)+'</strong><small>'+esc(x.type)+' · '+esc(x.id)+'</small></td><td>'+badge(x.status)+'</td><td>'+fmt(x.runs)+'</td><td>'+pct(x.successes,x.runs)+'</td><td>'+sec(x.latency)+'</td><td><button class="btn btn-sm btn-outline-primary" data-id="'+esc(x.id)+'" aria-label="View '+esc(x.name)+'">View</button></td></tr>').join('')||'<tr><td colspan="6" class="text-center">No matching agents.</td></tr>';$('count').textContent='Showing '+a.length+' of '+data.agents.length+' agents';}
-function chart(){if(!data)return;const a=data.activity.slice(-Number($('period').value));const max=Math.max(1,...a.map(d=>d.completed+d.failed));$('chart').innerHTML='<div class="chart" role="img" aria-label="'+esc(a.map(d=>d.day+': '+d.completed+' completed, '+d.failed+' failed').join('; '))+'">'+a.map(d=>'<div class="group"><strong>'+(d.completed+d.failed)+'</strong><div class="track"><div class="stack" style="height:'+100*(d.completed+d.failed)/max+'%" title="'+esc(d.day+': '+d.completed+' completed, '+d.failed+' failed')+'"><div class="bad" style="flex:'+d.failed+'"></div><div class="good" style="flex:'+d.completed+'"></div></div></div><span>'+esc(d.day)+'</span></div>').join('')+'</div>';}
-function render(){const a=data.agents,n=a.reduce((s,x)=>s+x.runs,0),ok=a.reduce((s,x)=>s+x.successes,0),active=a.filter(x=>x.status==='Active').length,lat=n?a.reduce((s,x)=>s+x.latency*x.runs,0)/n:0;$('metrics').innerHTML=[metric('Total runs',fmt(n),'All agents','activity'),metric('Success rate',pct(ok,n),fmt(ok)+' successful runs','check-circle'),metric('Active agents',active+' / '+a.length,'Currently available','robot'),metric('Avg. latency',sec(lat),'Run-weighted average','clock')].join('');$('health').innerHTML='<strong class="fs-2">'+pct(active,a.length)+'</strong><p class="small text-muted">Agents available</p>'+['Active','Paused','Review'].map(s=>{const n=a.filter(x=>x.status===s).length;return '<div class="d-flex justify-content-between mb-1">'+badge(s)+'<strong>'+n+'</strong></div><div class="progress mb-3" style="height:8px" role="progressbar" aria-label="'+s+'" aria-valuemin="0" aria-valuemax="'+Math.max(1,a.length)+'" aria-valuenow="'+n+'"><div class="progress-bar bg-'+tone(s)+'" style="width:'+pct(n,a.length)+'"></div></div>';}).join('');chart();rows();}
-function validate(d){const num=n=>Number.isFinite(n)&&n>=0;if(!Array.isArray(d.agents)||!Array.isArray(d.activity)||d.agents.some(a=>![a.runs,a.successes,a.latency].every(num)||a.successes>a.runs)||d.activity.some(a=>![a.completed,a.failed].every(num)))throw Error('Invalid dataset');return d;}
-async function load(){$('refresh').disabled=true;$('error').hidden=true;$('notice').textContent='Loading sample data…';try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);data=validate(await r.json());render();$('export').disabled=false;$('notice').textContent='Sample data loaded · '+new Date().toLocaleTimeString();}catch(e){$('error').hidden=false;$('error').textContent='Could not load data. Refresh to retry. '+e.message;$('notice').textContent=data?'Showing previous data':'No data available';}finally{$('refresh').disabled=false;}}
-$('refresh').addEventListener('click',load);$('search').addEventListener('input',rows);$('status').addEventListener('change',rows);$('period').addEventListener('change',chart);
-$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const a=data.agents.find(x=>x.id===b.dataset.id);if(!a)return;$('detail-title').textContent=a.name;$('detail-body').innerHTML='<dl class="mt-3">'+[['Agent ID',a.id],['Type',a.type],['Status',a.status],['Runs',fmt(a.runs)],['Success rate',pct(a.successes,a.runs)],['Latency',sec(a.latency)]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>';$('details').showModal();});$('close').addEventListener('click',()=>$('details').close());
-$('export').addEventListener('click',()=>{if(!data)return;const quote=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';const csv=[['ID','Name','Type','Status','Runs','Successes','Latency ms'],...filter().map(a=>[a.id,a.name,a.type,a.status,a.runs,a.successes,a.latency])].map(r=>r.map(quote).join(',')).join('\r\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='agentops-agents.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
-load();
+  const datasetUrl = new URL('data.json', document.currentScript.src);
+  const byId = id => document.getElementById(id);
+  const escape = value => String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+  const integer = value => new Intl.NumberFormat('en').format(value);
+  const percent = (part, total) => total ? (100 * part / total).toFixed(1) + '%' : '0%';
+  const seconds = ms => (ms / 1000).toFixed(2) + ' s';
+  const states = ['Active', 'Review', 'Paused'];
+  let dataset;
+
+  function statusLabel(state) {
+    return '<span class="status ' + state.toLowerCase() + '">' + state + '</span>';
+  }
+
+  function renderSnapshot() {
+    const agents = dataset.agents;
+    const total = agents.reduce((sum, agent) => sum + agent.runs, 0);
+    const successes = agents.reduce((sum, agent) => sum + agent.successes, 0);
+    const latencySum = agents.reduce((sum, agent) => sum + agent.runs * agent.latency, 0);
+    const active = agents.filter(agent => agent.status === 'Active').length;
+    const metrics = [
+      ['≋', 'Total runs', integer(total), 'Across all agents'],
+      ['✓', 'Success rate', percent(successes, total), integer(successes) + ' completed'],
+      ['◷', 'Mean latency', seconds(total ? latencySum / total : 0), 'Weighted by run count'],
+      ['▦', 'Active agents', active + ' / ' + agents.length, 'Available to run']
+    ];
+    byId('metrics').innerHTML = metrics.map(([icon, title, value, hint]) =>
+      '<article><div class="card metric"><div class="metric-title"><b aria-hidden="true">' + icon +
+      '</b>' + title + '</div><strong>' + value + '</strong><small>' + hint + '</small></div></article>'
+    ).join('');
+    const counts = states.map(state => agents.filter(agent => agent.status === state).length);
+    const first = percent(counts[0], agents.length);
+    const second = percent(counts[0] + counts[1], agents.length);
+    byId('health').innerHTML = '<div class="health-summary"><div class="ring" aria-hidden="true" style="background:conic-gradient(var(--mint) 0 ' +
+      first + ',var(--amber) ' + first + ' ' + second + ',#879893 ' + second + ' 100%)"></div><div><strong>' +
+      first + '</strong><small>Agents available</small></div></div>' + states.map((state, index) =>
+        '<div class="health-line">' + statusLabel(state) + '<b>' + counts[index] + '</b></div>').join('');
+  }
+
+  function renderActivity() {
+    if (!dataset) return;
+    const days = dataset.activity.slice(-Number(byId('period').value));
+    const peak = Math.max(1, ...days.map(day => day.completed + day.failed));
+    const description = days.map(day => day.day + ': ' + day.completed + ' completed, ' + day.failed + ' failed');
+    byId('chart').innerHTML = '<div class="chart" role="img" aria-label="' + escape(description.join('. ')) + '">' +
+      days.map((day, index) => {
+        const total = day.completed + day.failed;
+        return '<div class="column" title="' + escape(description[index]) + '"><b>' + total +
+          '</b><div class="bar" style="height:' + 82 * total / peak + '%"><div class="failed" style="flex:' + day.failed +
+          '"></div><div class="complete" style="flex:' + day.completed + '"></div></div></div>';
+      }).join('') + '</div><div class="days" aria-hidden="true">' + days.map(day => '<span>' + escape(day.day) + '</span>').join('') + '</div>';
+  }
+
+  function filteredAgents() {
+    const query = byId('search').value.trim().toLowerCase();
+    const state = byId('status').value;
+    return dataset.agents.filter(agent => (!state || agent.status === state) &&
+      [agent.name, agent.id, agent.type].some(value => value.toLowerCase().includes(query)));
+  }
+
+  function renderDirectory() {
+    if (!dataset) return;
+    const matches = filteredAgents();
+    byId('rows').innerHTML = matches.map(agent => {
+      const initials = agent.name.split(' ').map(word => word[0]).slice(0, 2).join('');
+      return '<tr><td><div class="agent-name"><span class="avatar" aria-hidden="true">' + escape(initials) +
+        '</span><div><strong>' + escape(agent.name) + '</strong><small>' + escape(agent.type) + '</small></div></div></td><td>' +
+        statusLabel(agent.status) + '</td><td>' + integer(agent.runs) + '</td><td>' + percent(agent.successes, agent.runs) +
+        '</td><td>' + seconds(agent.latency) + '</td><td><button data-id="' + escape(agent.id) + '" aria-label="Inspect ' +
+        escape(agent.name) + '">Inspect</button></td></tr>';
+    }).join('') || '<tr><td colspan="6">No matching agents. Change the search or status filter.</td></tr>';
+    byId('count').textContent = matches.length + ' of ' + dataset.agents.length + ' agents';
+    byId('export').disabled = matches.length === 0;
+  }
+
+  function inspect(agent) {
+    byId('detail-title').textContent = agent.name;
+    const pairs = [['Agent ID', agent.id], ['Type', agent.type], ['Status', agent.status],
+      ['Run volume', integer(agent.runs)], ['Success rate', percent(agent.successes, agent.runs)]];
+    const run = agent.latestRun;
+    byId('detail-body').innerHTML = '<dl>' + pairs.map(([key, value]) => '<dt>' + key + '</dt><dd>' + escape(value) +
+      '</dd>').join('') + '</dl><hr><h3>Latest sampled run</h3><p>' + escape(run.id) + ' · ' + escape(run.outcome) +
+      '</p><ol>' + run.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol>';
+    byId('details').showModal();
+  }
+
+  function exportCsv() {
+    const quote = value => '"' + String(value).replace(/^[=+@-]/, "'$&").replaceAll('"', '""') + '"';
+    const records = filteredAgents().map(a => [a.id, a.name, a.type, a.status, a.runs, a.successes, a.latency]);
+    const csv = [['ID', 'Name', 'Type', 'Status', 'Runs', 'Successes', 'Mean latency (ms)'], ...records]
+      .map(row => row.map(quote).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'agentops-fleet.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function valid(data) {
+    const count = n => Number.isSafeInteger(n) && n >= 0;
+    const str = s => typeof s === 'string' && s.trim().length > 0;
+    return Array.isArray(data?.agents) && Array.isArray(data.activity) && data.activity.length > 0 &&
+      data.agents.every(a => a && [a.name, a.id, a.type, a.latestRun?.id, a.latestRun?.outcome].every(str) &&
+        states.includes(a.status) && [a.runs, a.successes].every(count) && a.successes <= a.runs &&
+        Number.isFinite(a.latency) && a.latency >= 0 && Array.isArray(a.latestRun.steps) && a.latestRun.steps.every(str)) &&
+      new Set(data.agents.map(a => a.id)).size === data.agents.length &&
+      data.activity.every(d => d && str(d.day) && count(d.completed) && count(d.failed));
+  }
+
+  async function load() {
+    byId('refresh').disabled = true;
+    byId('error').hidden = true;
+    byId('notice').textContent = 'Loading fleet data.';
+    try {
+      const response = await fetch(datasetUrl, {cache:'no-store'});
+      if (!response.ok) throw Error('Request failed');
+      const next = await response.json();
+      if (!valid(next)) throw Error('Invalid telemetry');
+      dataset = next;
+      renderSnapshot();
+      renderActivity();
+      renderDirectory();
+      byId('notice').textContent = 'Fleet data updated.';
+    } catch {
+      byId('error').textContent = 'Could not load fleet data. Use Refresh data to retry.' + (dataset ? ' Showing the last loaded snapshot.' : '');
+      byId('error').hidden = false;
+      byId('notice').textContent = '';
+    } finally {
+      byId('refresh').disabled = false;
+    }
+  }
+
+  function setTheme(theme) {
+    document.documentElement.dataset.bsTheme = theme;
+    byId('theme').setAttribute('aria-pressed', String(theme === 'dark'));
+  }
+  try { setTheme(localStorage.getItem('agentops-theme') === 'dark' ? 'dark' : 'light'); } catch { setTheme('light'); }
+  byId('theme').onclick = () => {
+    const theme = document.documentElement.dataset.bsTheme === 'light' ? 'dark' : 'light';
+    setTheme(theme);
+    try { localStorage.setItem('agentops-theme', theme); } catch { /* Storage can be disabled. */ }
+  };
+  function updateNav() {
+    document.querySelectorAll('nav a').forEach(link => {
+      if (link.hash === (location.hash || '#overview')) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('hashchange', updateNav);
+  updateNav();
+  byId('search').oninput = renderDirectory;
+  byId('status').onchange = renderDirectory;
+  byId('period').onchange = renderActivity;
+  byId('refresh').onclick = load;
+  byId('export').onclick = exportCsv;
+  byId('close').onclick = () => byId('details').close();
+  byId('rows').onclick = event => {
+    const button = event.target.closest('button[data-id]');
+    if (button) inspect(dataset.agents.find(agent => agent.id === button.dataset.id));
+  };
+  load();
 })();

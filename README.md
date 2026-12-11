@@ -1,29 +1,40 @@
-# AgentOps — AI agent operations dashboard
+# AgentOps
 
-Front-end customization of [Mazer](https://github.com/zuramai/mazer) for a skills assessment. The original MIT license and upstream history are retained.
+AgentOps is a responsive AI agent fleet dashboard customized from [Mazer](https://github.com/zuramai/mazer) for the KeshavSoft front-end assessment. All telemetry and traces are simulated. The dashboard reads a separate JSON file at runtime.
 
-## Features
-- Existing Mazer master layout, responsive Bootstrap 5 grid and built-in persistent light/dark theme.
-- External mock JSON fetched asynchronously; calculated KPIs, run activity and health.
-- Combined text/status filters, agent details dialog, filtered CSV export, retry/error and empty states.
-- Accessible labels, keyboard controls, responsive tables and chart descriptions.
+## Try the dashboard
 
-## Setup
-Install Node.js 20 and Yarn Classic, then run:
+- Open the [live dashboard](https://raw.githack.com/karamthotuprudhvi143-design/mazer/main/src/index.html).
+- Set the directory status to **Review** and inspect **Quality Reviewer** to see which step flagged its latest sampled run.
+- Select **3 days** to focus the activity chart. Export the filtered directory as CSV or switch the workspace theme.
+
+## Run locally
+
+From the repository root, serve the static dashboard with Python 3:
+
 ```sh
-yarn install --frozen-lockfile
-yarn dev
+python -m http.server 8000 --directory src
 ```
-Open the local Vite URL. For production run `yarn build` then `yarn preview`.
 
-## Changes and logic
-`src/index.html` extends Mazer's existing master layout. `src/assets/static/agentops/` holds the custom stylesheet, ES6 script and data.json. The script fetches and validates the data, aggregates successful runs and run-weighted latency, and renders the UI. Search/status filters are applied together. CSV exports the currently filtered directory. All data is simulated; no real AI agents or credentials are used.
+Open http://localhost:8000/. The browser needs HTTP to fetch the JSON. Internet access loads Mazer's compiled Bootstrap 5 stylesheet from a pinned upstream commit. The custom stylesheet and application code are local.
 
-## Deploy
-In repository Settings > Pages, select GitHub Actions as source, then run the Deploy AgentOps workflow. The workflow builds Mazer and publishes dist.
+## What changed
 
-## Manual test checklist
-Verify loading, refresh, search, status filter, no results, details dialog, CSV, period selection, theme toggle and mobile layout. Browser/build verification is still required after deployment.
+The fork retains Mazer's upstream history, license and template examples. The assessment entry point adapts its sidebar/main layout, Bootstrap cards, responsive table and grid classes into an operations workspace. The sidebar links to the dashboard's three sections. CSS controls the desktop rail, mobile navigation, color themes and chart layout.
+
+| File | Responsibility |
+| --- | --- |
+| `src/index.html` | Semantic shell, navigation, controls, live regions and agent inspector |
+| `src/assets/static/agentops/data.json` | Agent aggregates, sampled traces and seven daily activity buckets |
+| `src/assets/static/agentops/app.js` | Fetch, validation, aggregation, rendering, filtering and export |
+| `src/assets/static/agentops/style.css` | Responsive layout, chart geometry and light/dark theme tokens |
+
+## Data and interaction logic
+
+The snapshot uses cumulative per-agent counters. Fleet success equals total successes divided by total runs. Mean latency weights each agent's mean by its run count. The chart uses a separate recent activity series. Changing its period affects only the chart. Health counts are grouped by current agent status.
+
+Search matches name, ID or agent type and combines with the status filter. Export uses the same filtered collection. Agent inspection opens a native modal with keyboard focus management and Escape support. The theme preference persists in local storage when available. The loader validates incoming data before replacing the displayed snapshot. A failed refresh keeps the previous view and offers a retry.
 
 ## Attribution
-Mazer by zuramai and contributors, MIT license. See LICENSE. AI-assisted implementation; review and understand the code before submitting.
+
+Mazer and its contributors provide the original Bootstrap dashboard under the [MIT license](LICENSE). This assessment customization was AI-assisted.
